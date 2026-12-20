@@ -110,7 +110,7 @@ test("creates a missing heading at the end", async ({ page }) => {
 test("creates a missing heading at the top, below frontmatter", async ({ page }) => {
 	await run(page, { missingHeading: "prepend" }, "---\na: 1\n---\n# Title\n\n- [x] a\n");
 
-	await expect.poll(() => getContent(page)).toMatch(/^---\na: 1\n---\n# Completed\n\n- \[x\] a\n\n# Title\n/);
+	await expect.poll(() => getContent(page)).toMatch(/^---\na: 1\n---\n## Completed\n\n- \[x\] a\n\n# Title\n/);
 });
 
 test("leaves the file alone when set to skip a missing heading", async ({ page }) => {

@@ -701,55 +701,73 @@ export default class ObsidianRuleEnginePlugin extends Plugin {
 			file,
 			groupLeaf,
 		});
-		const doCmds = (view?: MarkdownView): boolean => {
-			const prev = this._callOverrides;
-			this._callOverrides = fileOverrides ?? {};
-			let ranEditorCommand = false;
-			try {
-				// Sourced from this.commands (the plugin's own generators), not
-				// this.obsidianCommands (app.commands.commands/editorCommands) -
-				// Obsidian normalizes a plain editorCallback registration into its
-				// own editorCheckCallback wrapper and never preserves the raw
-				// editorCallback property, and that wrapper resolves "the current
-				// editor" from ambient DOM/window focus internally regardless of
-				// what's passed to it - reliable for a real user's hotkey/command
-				// palette invocation, but not for this programmatic call site (e.g.
-				// a background base-results leaf that's deliberately opened
-				// unfocused, or a headless CI window with no OS focus at all).
-				// Calling the plugin's own editorCallback directly sidesteps that
-				// entirely - no dependence on Obsidian's internal dispatch state.
-				const shortCommandIds = commandIds.map(stripCommandIdPrefix);
-				const commandObjects = this.commands.filter((cmd) =>
-					shortCommandIds.includes(cmd.id),
-				);
-				if (mode === "file" || mode === "both") {
-					for (const cmd of commandObjects) {
-						// Check per-file enabled override
-						const shortId = stripCommandIdPrefix(cmd.id);
-						const override =
-							fileOverrides?.[cmd.id] ?? fileOverrides?.[shortId];
-						if (override?.enabled === false) {
-							this.debug(`executeCommands`, shortId, `disabled by file frontmatter`);
-							continue;
-						}
-						if (cmd.editorCallback) {
-							const activeEditor = view ?? this.app.workspace.activeEditor;
-							if (activeEditor?.editor) {
-								cmd.editorCallback(activeEditor.editor, activeEditor);
-								ranEditorCommand = true;
-							}
-						} else {
-							const commandFn = cmd?.checkCallback ?? cmd?.callback ?? undefined;
-							commandFn?.(false);
-						}
-					}
-				} else {
-					this.debug(`commands not executed for mode:`, mode);
-				}
-			} finally {
-				this._callOverrides = prev;
+		const doCmds = async (view?: MarkdownView): Promise<void> => {
+			// Sourced from this.commands (the plugin's own generators), not
+			// this.obsidianCommands (app.commands.commands/editorCommands) -
+			// Obsidian normalizes a plain editorCallback registration into its
+			// own editorCheckCallback wrapper and never preserves the raw
+			// editorCallback property, and that wrapper resolves "the current
+			// editor" from ambient DOM/window focus internally regardless of
+			// what's passed to it - reliable for a real user's hotkey/command
+			// palette invocation, but not for this programmatic call site (e.g.
+			// a background base-results leaf that's deliberately opened
+			// unfocused, or a headless CI window with no OS focus at all).
+			// Calling the plugin's own editorCallback directly sidesteps that
+			// entirely - no dependence on Obsidian's internal dispatch state.
+			const shortCommandIds = commandIds.map(stripCommandIdPrefix);
+			const commandObjects = this.commands.filter((cmd) =>
+				shortCommandIds.includes(cmd.id),
+			);
+			if (mode !== "file" && mode !== "both") {
+				this.debug(`commands not executed for mode:`, mode);
+				return;
 			}
-			return ranEditorCommand;
+			for (const cmd of commandObjects) {
+				// Check per-file enabled override
+				const shortId = stripCommandIdPrefix(cmd.id);
+				const override =
+					fileOverrides?.[cmd.id] ?? fileOverrides?.[shortId];
+				if (override?.enabled === false) {
+					this.debug(`executeCommands`, shortId, `disabled by file frontmatter`);
+					continue;
+				}
+				let editorToSave: MarkdownView | undefined;
+				// Set per command, never across an await: another run could be in progress.
+				const prev = this._callOverrides;
+				this._callOverrides = fileOverrides ?? {};
+				try {
+					if (cmd.editorCallback) {
+						const activeEditor = view ?? this.app.workspace.activeEditor;
+						if (activeEditor?.editor) {
+							cmd.editorCallback(activeEditor.editor, activeEditor);
+							editorToSave = view;
+						}
+					} else {
+						const commandFn = cmd?.checkCallback ?? cmd?.callback ?? undefined;
+						commandFn?.(false);
+					}
+				} finally {
+					this._callOverrides = prev;
+				}
+				// Editor-based commands (e.g. taskDate's editor.replaceRange) only
+				// mutate the in-memory editor - Obsidian's own view.save() flushes
+				// that to disk via the view's getViewData(), which relies on the
+				// editor's change events to keep the view's own data snapshot in
+				// sync. On an unfocused/background leaf (deliberately never focused
+				// here, and especially on a headless/CI window) those change events
+				// don't reliably fire, so the snapshot save() serializes can still
+				// be stale even though the editor itself already has the new text.
+				// Write the editor's actual content straight to the file, and do it
+				// before the next command: commands that write the file directly
+				// (autoMoc, moveCompleted) would otherwise miss this edit or have
+				// their own change overwritten by the editor's older text.
+				if (editorToSave && file) {
+					const content = editorToSave.editor.getValue();
+					if (content !== (await this.app.vault.read(file))) {
+						await this.app.vault.modify(file, content);
+					}
+				}
+			}
 		};
 		if (file) {
 			const leaf = this.app.workspace.getLeaf(
@@ -773,34 +791,14 @@ export default class ObsidianRuleEnginePlugin extends Plugin {
 				// act on whatever leaf the user last focused instead.
 				this.app.workspace.setActiveLeaf(leaf, { focus: false });
 				const view = leaf.view instanceof MarkdownView ? leaf.view : undefined;
-				const ranEditorCommand = doCmds(view);
-				// Editor-based commands (e.g. taskDate's editor.replaceRange) only
-				// mutate the in-memory editor - Obsidian's own view.save() flushes
-				// that to disk via the view's getViewData(), which relies on the
-				// editor's change events to keep the view's own data snapshot in
-				// sync. On an unfocused/background leaf (deliberately never focused
-				// here, and especially on a headless/CI window) those change events
-				// don't reliably fire, so the snapshot save() serializes can still
-				// be stale even though the editor itself already has the new text.
-				// Write the editor's actual content straight to the file instead of
-				// going through that snapshot - but only when an editor-based
-				// command actually ran: other commands (e.g. autoMoc, the tag
-				// generators) write via vault.modify()/processFrontMatter() directly
-				// and don't touch this leaf's editor at all, so its buffer is stale
-				// relative to their change - flushing it here would clobber theirs.
-				if (view && ranEditorCommand) {
-					const content = view.editor.getValue();
-					if (content !== (await this.app.vault.read(file))) {
-						await this.app.vault.modify(file, content);
-					}
-				}
+				await doCmds(view);
 			} catch (e) {
 				this.debug(e);
 			} finally {
 				this.debug(`leaf command execution finished`);
 			}
 		} else {
-			doCmds();
+			await doCmds();
 		}
 	}
 
