@@ -16,7 +16,7 @@ export default defineConfig({
 			exclude: ["src/main.ts", "src/settings.ts"],
 			// Stops the pure-logic modules degrading.
 			thresholds: {
-				"src/{matcher,filters,moc,tfidf,tagFieldUtils,templateRenderer,ruleImport,sampleValue,taskDates,fileFields}.ts":
+				"src/{matcher,filters,moc,tfidf,tagFieldUtils,templateRenderer,ruleImport,sampleValue,taskDates,fileFields,completedTasks}.ts":
 				{
 					lines: 80,
 				},
