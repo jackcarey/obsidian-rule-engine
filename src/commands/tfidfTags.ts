@@ -3,7 +3,7 @@ import { addOverrideHint } from "commandSettingsModal";
 import { GetCommandFn } from "commands";
 import ObsidianRuleEnginePlugin from "main";
 import { TFile } from "obsidian";
-import { appendFrontmatterTags, TagMergeOptions } from "tagFieldUtils";
+import { appendFrontmatterTags, TagMergeOptions, getTagFieldOptions } from "tagFieldUtils";
 import { computeTfidfCandidates, TfidfCorpusScope } from "tfidf";
 import { SuggestItem } from "types";
 
@@ -33,7 +33,7 @@ export const tfidfTags: GetCommandFn<TfidfTagsParams> = (plugin) => ({
 				desc: "The frontmatter list field tags are appended to.",
 				render: (setting) => {
 					setting.addButton(buttonEl => {
-						const propertyDefs = plugin.scanVaultProperties();
+						const propertyDefs = getTagFieldOptions(plugin.scanVaultProperties());
 						const suggestItems: SuggestItem[] = propertyDefs.map(def => ({
 							label: def.key,
 							value: def.key,

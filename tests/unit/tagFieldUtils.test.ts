@@ -4,6 +4,7 @@ import {
 	getFrontmatterTagList,
 	mergeTagLists,
 	appendFrontmatterTags,
+	getTagFieldOptions,
 } from "../../src/tagFieldUtils";
 
 // ---------------------------------------------------------------------------
@@ -182,5 +183,16 @@ describe("appendFrontmatterTags", () => {
 		const { addedTags } = await appendFrontmatterTags(app, file, "tags", ["a"], { maxCount: 5 });
 
 		expect(addedTags).toEqual([]);
+	});
+});
+
+describe("getTagFieldOptions", () => {
+	it("offers tags even when the vault scan omits it, and drops built-in properties", () => {
+		const keys = getTagFieldOptions([
+			{ key: "file.name", type: "text" },
+			{ key: "file tags", type: "list" },
+			{ key: "topics", type: "list" },
+		]).map(p => p.key);
+		expect(keys).toEqual(["tags", "topics"]);
 	});
 });

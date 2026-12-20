@@ -5,7 +5,7 @@ import ObsidianRuleEnginePlugin from "main";
 import { TFile } from "obsidian";
 import { computeSemanticCandidates } from "semanticModel/semanticTagger";
 import { computeTfidfCandidates } from "tfidf";
-import { appendFrontmatterTags, getFrontmatterTagList, normalizeTag, TagMergeOptions } from "tagFieldUtils";
+import { appendFrontmatterTags, getFrontmatterTagList, normalizeTag, TagMergeOptions, getTagFieldOptions } from "tagFieldUtils";
 import { SuggestItem } from "types";
 
 export const SEMANTIC_TAGS_ID = "generate-semantic-tags";
@@ -36,7 +36,7 @@ export const semanticTags: GetCommandFn<SemanticTagsParams> = (plugin) => ({
 				desc: "The frontmatter list field tags are appended to.",
 				render: (setting) => {
 					setting.addButton(buttonEl => {
-						const propertyDefs = plugin.scanVaultProperties();
+						const propertyDefs = getTagFieldOptions(plugin.scanVaultProperties());
 						const suggestItems: SuggestItem[] = propertyDefs.map(def => ({
 							label: def.key,
 							value: def.key,

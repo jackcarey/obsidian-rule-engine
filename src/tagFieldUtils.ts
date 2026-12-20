@@ -1,4 +1,6 @@
 import { App, TFile } from "obsidian";
+import { getFileProperty } from "./consts";
+import type { PropertyDef } from "./types";
 
 /** Body and frontmatter tags, normalized and deduped case-insensitively. */
 export function getFileTags(app: App, file: TFile): string[] {
@@ -26,6 +28,18 @@ export function getFileTags(app: App, file: TFile): string[] {
 	}
 
 	return tags;
+}
+
+/**
+ * Fields a tagging command can write to: `tags` first, then the vault's own
+ * frontmatter properties. Built-in filter properties (`file.name`, `file tags`,
+ * ...) are computed, not frontmatter fields, so they're left out.
+ */
+export function getTagFieldOptions(properties: PropertyDef[]): PropertyDef[] {
+	return [
+		{ key: "tags", type: "list" },
+		...properties.filter(p => p.key !== "tags" && !getFileProperty(p.key)),
+	];
 }
 
 export interface TagMergeOptions {
