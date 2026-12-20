@@ -1,8 +1,7 @@
-import { ComboboxSuggestModal } from "comboSuggestModal";
 import { addOverrideHint } from "commandSettingsModal";
 import { GetCommandFn } from "commands";
 import { Editor, MarkdownView, MarkdownFileInfo } from "obsidian";
-import { SuggestItem } from "types";
+import { addPropertyInput } from "propertyInput";
 import { formatLocalDate, getDateFieldOptions, readDateField, TaskDateFormat, withDueDate } from "taskDates";
 
 export const TASK_DATE_ID = 'apply-task-due-date';
@@ -18,52 +17,18 @@ export const taskDate: GetCommandFn<TaskDateParams> = (plugin) => ({
     description: 'The due date will always fall back to the last modified time of the file if the field or title are not parsed.',
     settingCallback: (currentConfig, saveFn) => {
         const params = currentConfig.params;
-        const propertyDefs = getDateFieldOptions(plugin.scanVaultProperties());
-        const propertyDefSuggestions = propertyDefs.map(def => {
-            const icon = plugin.getPropertyIcon(def.key, def.type);
-            return {
-                label: def.key,
-                value: def.key,
-                icon
-            };
-        });
-        const frontmatterFieldSuggestion: SuggestItem[] = [{
-            label: params?.frontmatterField ?? '',
-            value: params?.frontmatterField ?? ''
-        }];
-        const suggestItems: SuggestItem[] = [
-            {
-                label: 'None',
-                value: '',
-            },
-            ...propertyDefSuggestions?.length
-                ? propertyDefSuggestions
-                : params?.frontmatterField
-                    ? frontmatterFieldSuggestion
-                    : []]
-            ;
         return [
             {
                 name: 'Frontmatter field',
                 desc: 'Parse the date from a frontmatter field',
                 render: (setting) => {
-                    setting.addButton(buttonEl => {
-                        buttonEl.setButtonText(params.frontmatterField?.length ? params.frontmatterField : 'None');
-                        const onSelect = (value: string) => {
-                            saveFn({ params: { ...params, frontmatterField: value } }).then(() => {
-                                const displayText = value?.length ? value : 'None';
-                                buttonEl.setButtonText(displayText);
-                            }).catch(e => plugin.debug(e));
-                        };
-                        const comboValue = params.frontmatterField?.length ? params.frontmatterField : '';
-                        const combo = new ComboboxSuggestModal(
-                            plugin?.app,
-                            suggestItems,
-                            comboValue,
-                            onSelect,
-                            buttonEl.buttonEl,
-                        );
-                        buttonEl.onClick(() => combo.open());
+                    addPropertyInput(setting, plugin, {
+                        value: params.frontmatterField ?? '',
+                        placeholder: 'due',
+                        properties: getDateFieldOptions(plugin.scanVaultProperties()),
+                        onChange: (field) => {
+                            saveFn({ params: { frontmatterField: field } }).catch(e => plugin.debug(e));
+                        },
                     });
                     addOverrideHint(setting, TASK_DATE_ID, 'frontmatterField');
                 },

@@ -125,6 +125,15 @@ test("command configuration - a command with a settingCallback opens its own set
   await expect(modal.locator(".setting-item-name", { hasText: "Frontmatter field" })).toBeVisible();
   await expect(modal.locator(".setting-item-name", { hasText: "Parse from title" })).toBeVisible();
 
+  const fieldInput = modal.locator(".setting-item", { hasText: "Frontmatter field" }).locator('input[type="text"]');
+  await fieldInput.fill("file.m");
+  const suggestion = settingsPage.locator(".suggestion-item", { hasText: "file.mtime" });
+  await suggestion.click();
+  await expect(fieldInput).toHaveValue("file.mtime");
+  // Clear so later tests see the default field.
+  await fieldInput.fill("");
+  await fieldInput.blur();
+
   await closeModal(settingsPage);
   await closeSettings(settingsPage, page);
 });

@@ -51,7 +51,7 @@ Any command available in the current Obsidian context will be available to inclu
 
 **`Fill task due dates`** scans the current file's unchecked task lines (`- [ ] ...`) and appends a due date to any that don't already have one. Tasks that already have a `📅` emoji or a Dataview `due::` field (`[due:: x]`, `(due:: x)` or bare `due:: x`) are skipped.
 
-- **Frontmatter field** - an optional frontmatter field to read the due date from (default: none).
+- **Frontmatter field** - an optional frontmatter field to read the due date from (default `due`).
 - **Format** - `Emoji` (default) appends `📅 YYYY-MM-DD`, the [Tasks plugin](https://publish.obsidian.md/tasks/)'s format. `Dataview` appends `[due:: YYYY-MM-DD]`.
 - **Parse from title** - if enabled and the frontmatter field is empty or unset, falls back to a `YYYY-MM-DD` date found in the file's title.
 - If neither source yields a date, it falls back to the file's last-modified time.
