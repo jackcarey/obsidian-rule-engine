@@ -31,7 +31,8 @@ export const FILE_PROPERTIES: Array<{ key: string; type: PropertyType; label?: s
     { key: "aliases", type: "list", icon: "forward" },
 ];
 const FILE_PROPERTY_BY_KEY = new Map(FILE_PROPERTIES.map((p) => [p.key, p]));
-export const getFileProperty = (key: string) => FILE_PROPERTY_BY_KEY.get(key);
+export const getFileProperty = (key: string) =>
+    FILE_PROPERTY_BY_KEY.get(key === "file.tags" ? "file tags" : key);
 
 export const OPERATORS: Record<string, string[]> = {
     text: ["contains", "does not contain", "is", "is not", "starts with", "ends with", "contains any of", "does not contain any of", "contains all of", "does not contain all of", "is empty", "is not empty"],

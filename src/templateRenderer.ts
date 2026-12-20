@@ -4,7 +4,9 @@ import {
 	MarkdownRenderer,
 	type TFile,
 } from "obsidian";
+import { embedLinks, inlinkPaths, outlinkPaths } from "./fileFields";
 import { applyFilterChain } from "./filters";
+import { getFileTags } from "./tagFieldUtils";
 
 /**
  * Renders a template into a container.
@@ -65,6 +67,12 @@ export async function renderTemplate(
 			else if (key === "ctime")
 				value = file.stat.ctime; // Timestamp for dates
 			else if (key === "mtime") value = file.stat.mtime;
+			else if (key === "tags") value = getFileTags(app, file);
+			else if (key === "links") value = outlinkPaths(app, file);
+			else if (key === "backlinks") value = inlinkPaths(app, file);
+			else if (key === "embeds") value = embedLinks(app, file);
+			else if (key === "outlinks") value = outlinkPaths(app, file).length;
+			else if (key === "inlinks") value = inlinkPaths(app, file).length;
 			else if (key === "content") {
 				// Special case: content is handled separately
 				return null;

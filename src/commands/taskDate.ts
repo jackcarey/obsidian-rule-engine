@@ -3,7 +3,7 @@ import { addOverrideHint } from "commandSettingsModal";
 import { GetCommandFn } from "commands";
 import { Editor, MarkdownView, MarkdownFileInfo } from "obsidian";
 import { SuggestItem } from "types";
-import { formatLocalDate, TaskDateFormat, withDueDate } from "taskDates";
+import { formatLocalDate, getDateFieldOptions, readDateField, TaskDateFormat, withDueDate } from "taskDates";
 
 export const TASK_DATE_ID = 'apply-task-due-date';
 export interface TaskDateParams extends Record<string, unknown> {
@@ -18,7 +18,7 @@ export const taskDate: GetCommandFn<TaskDateParams> = (plugin) => ({
     description: 'The due date will always fall back to the last modified time of the file if the field or title are not parsed.',
     settingCallback: (currentConfig, saveFn) => {
         const params = currentConfig.params;
-        const propertyDefs = plugin.scanVaultProperties();
+        const propertyDefs = getDateFieldOptions(plugin.scanVaultProperties());
         const propertyDefSuggestions = propertyDefs.map(def => {
             const icon = plugin.getPropertyIcon(def.key, def.type);
             return {
@@ -99,12 +99,9 @@ export const taskDate: GetCommandFn<TaskDateParams> = (plugin) => ({
             return;
         }
 
-        let dtStr: string = "";
         let dateSource = 'frontmatter';
         const fieldKey = config.params.frontmatterField || 'due';
-        if (fieldKey && cache?.frontmatter?.[fieldKey]) {
-            dtStr = String(cache.frontmatter[fieldKey]);
-        }
+        let dtStr = readDateField(fieldKey, cache?.frontmatter, file.stat);
 
         const titleMatch = file.basename.match(/\d{4}-\d{2}-\d{2}/);
         if (!dtStr.length && config.params.parseTitle && titleMatch?.length) {

@@ -874,7 +874,8 @@ export default class ObsidianRuleEnginePlugin extends Plugin {
 			? allVaultProperties
 			: this.scanVaultProperties();
 		const def = props.find((p) => p.key === key);
-		return def ? def.type : "text";
+		// Aliased built-ins such as `file.tags` are not listed, but still need their list operators.
+		return def?.type ?? getFileProperty(key)?.type ?? "text";
 	}
 
 	/**

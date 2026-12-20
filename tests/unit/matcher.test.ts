@@ -1413,3 +1413,20 @@ describe("file tags field operators", () => {
 		).toBe(true);
 	});
 });
+
+describe("file.tags alias", () => {
+	it("matches the same tags as `file tags`", () => {
+		const app = mockApp({ bodyTags: [{ tag: "#book" }] });
+		expect(checkRules(app, andGroup(filter("file.tags", "contains", "book")), mockFile())).toBe(true);
+	});
+});
+
+describe("file date filters use the local day", () => {
+	// Both ends of the day, so any non-UTC timezone crosses a UTC date boundary on one of them.
+	for (const hour of [0, 23]) {
+		it(`matches a file created during local hour ${hour}`, () => {
+			const file = mockFile({ stat: { ctime: new Date(2026, 5, 15, hour, 30).getTime(), mtime: 0, size: 0 } });
+			expect(checkRules(mockApp(), andGroup(filter("file.ctime", "on", "2026-06-15")), file)).toBe(true);
+		});
+	}
+});

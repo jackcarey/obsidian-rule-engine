@@ -330,3 +330,21 @@ describe("template scripts", () => {
         expect(el.querySelector("script")).toBeNull();
     });
 });
+
+describe("computed file properties", () => {
+	it("renders links, link counts and body tags", async () => {
+		const app = {
+			vault: { read: async () => "" },
+			metadataCache: {
+				getFileCache: () => ({ tags: [{ tag: "#body" }], embeds: [{ link: "pic.png" }], frontmatter: { tags: ["fm"] } }),
+				resolvedLinks: { "a.md": { "b.md": 1 }, "c.md": { "a.md": 1 } },
+			},
+		} as unknown as App;
+		const container = document.createElement("div");
+		const template = ["tags", "links", "backlinks", "embeds", "outlinks", "inlinks"]
+			.map(k => `<i title="{{file.${k}}}"></i>`).join("");
+		await renderTemplate(app, template, { path: "a.md" } as TFile, container, {} as Component);
+		expect(Array.from(container.querySelectorAll("i"), el => el.title))
+			.toEqual(["body,fm", "b.md", "c.md", "pic.png", "1", "1"]);
+	});
+});

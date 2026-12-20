@@ -1,6 +1,7 @@
 import { type App, type FrontMatterCache, moment, type TFile } from "obsidian";
 import { RELATIVE_DATE_UNITS } from "./consts";
 import { embedLinks, inlinkPaths, outlinkPaths } from "./fileFields";
+import { formatLocalDate } from "./taskDates";
 import type { AnyFilterGroup, Filter } from "./types";
 
 // Obsidian types moment as a namespace rather than a callable - cast for runtime use
@@ -282,7 +283,11 @@ function evaluateFilter(
 
 	let targetValue: string | number | boolean | string[] | null = null;
 
-	if (filter.field.startsWith("file.")) {
+	// The README has advertised `file.tags`, so rules written that way must keep working.
+	const isTagsField =
+		filter.field === "file tags" || filter.field === "file.tags";
+
+	if (filter.field.startsWith("file.") && !isTagsField) {
 		if (filter.field === "file.name") targetValue = file.name;
 		else if (filter.field === "file.basename") targetValue = file.basename;
 		else if (filter.field === "file.path") targetValue = file.path;
@@ -300,7 +305,7 @@ function evaluateFilter(
 		else if (filter.field === "file.ctime") targetValue = file.stat.ctime;
 		else if (filter.field === "file.mtime") targetValue = file.stat.mtime;
 		else if (filter.field === "file.extension") targetValue = file.extension;
-	} else if (filter.field === "file tags") {
+	} else if (isTagsField) {
 		// Special handling for file tags - get from Obsidian's metadata cache
 		const cache = app.metadataCache.getFileCache(file);
 		const bodyTags = cache?.tags || [];
@@ -417,9 +422,8 @@ function evaluateFilter(
 		const filterDateStr = (filter.value || "").toString().split("T")[0];
 		if (!filterDateStr || filterDateStr.length === 0) return false;
 
-		const targetDate = new Date(targetValue);
-		const targetDateStr = targetDate.toISOString().split("T")[0];
-		const targetDateObj = new Date(targetDateStr!);
+		// The user picks a calendar day in their own timezone, not in UTC.
+		const targetDateObj = new Date(formatLocalDate(targetValue));
 		const filterDateObj = new Date(filterDateStr);
 		targetDateObj.setHours(0, 0, 0, 0);
 		filterDateObj.setHours(0, 0, 0, 0);

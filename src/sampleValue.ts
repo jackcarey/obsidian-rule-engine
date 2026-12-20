@@ -83,6 +83,7 @@ export function describeSample(app: App, file: TFile, field: string): string | n
 		case "file.links": return listOrNull(outlinkPaths(app, file));
 		case "file.backlinks": return listOrNull(inlinkPaths(app, file));
 		case "file.embeds": return listOrNull(embedLinks(app, file));
+		case "file.tags":
 		case "file tags": return listOrNull(getFileTags(app, file));
 		default: {
 			const v = fm?.[field];

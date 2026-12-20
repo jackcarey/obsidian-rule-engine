@@ -216,6 +216,8 @@ Write custom HTML templates using a simple placeholder syntax. Access file prope
 - `{{file.ctime}}` - Creation timestamp
 - `{{file.mtime}}` - Modification timestamp
 - `{{file.content}}` - The note body rendered as markdown
+- `{{file.links}}`, `{{file.backlinks}}`, `{{file.embeds}}` - Lists of linked paths
+- `{{file.outlinks}}`, `{{file.inlinks}}` - Outgoing link and backlink counts
 - `{{file.tags}}` - File tags (from both body and frontmatter)
 - `{{property}}` - Any frontmatter property (e.g., `{{title}}`, `{{cover}}`, `{{rating}}`)
 
