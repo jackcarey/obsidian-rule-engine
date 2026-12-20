@@ -1,4 +1,3 @@
-import { ComboboxSuggestModal } from "comboSuggestModal";
 import { addOverrideHint } from "commandSettingsModal";
 import { GetCommandFn } from "commands";
 import ObsidianRuleEnginePlugin from "main";
@@ -6,7 +5,7 @@ import { TFile } from "obsidian";
 import { computeSemanticCandidates } from "semanticModel/semanticTagger";
 import { computeTfidfCandidates } from "tfidf";
 import { appendFrontmatterTags, getFrontmatterTagList, normalizeTag, TagMergeOptions, getTagFieldOptions } from "tagFieldUtils";
-import { SuggestItem } from "types";
+import { addPropertyInput } from "propertyInput";
 
 export const SEMANTIC_TAGS_ID = "generate-semantic-tags";
 
@@ -35,29 +34,13 @@ export const semanticTags: GetCommandFn<SemanticTagsParams> = (plugin) => ({
 				name: "Frontmatter field",
 				desc: "The frontmatter list field tags are appended to.",
 				render: (setting) => {
-					setting.addButton(buttonEl => {
-						const propertyDefs = getTagFieldOptions(plugin.scanVaultProperties());
-						const suggestItems: SuggestItem[] = propertyDefs.map(def => ({
-							label: def.key,
-							value: def.key,
-							icon: plugin.getPropertyIcon(def.key, def.type),
-						}));
-						const fieldValue = params.frontmatterField?.length ? params.frontmatterField : DEFAULT_FIELD;
-						buttonEl.setButtonText(fieldValue);
-						const onSelect = (value: string) => {
-							const field = value?.length ? value : DEFAULT_FIELD;
-							saveFn({ params: { ...params, frontmatterField: field } }).then(() => {
-								buttonEl.setButtonText(field);
-							}).catch(e => plugin.debug(e));
-						};
-						const combo = new ComboboxSuggestModal(
-							plugin.app,
-							suggestItems,
-							fieldValue,
-							onSelect,
-							buttonEl.buttonEl,
-						);
-						buttonEl.onClick(() => combo.open());
+					addPropertyInput(setting, plugin, {
+						value: params.frontmatterField ?? "",
+						placeholder: DEFAULT_FIELD,
+						properties: getTagFieldOptions(plugin.scanVaultProperties()),
+						onChange: (field) => {
+							saveFn({ params: { frontmatterField: field } }).catch(e => plugin.debug(e));
+						},
 					});
 					addOverrideHint(setting, SEMANTIC_TAGS_ID, "frontmatterField");
 				},
